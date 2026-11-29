@@ -30,7 +30,7 @@ namespace OAL {
 		m_device = alcOpenDevice(nullptr);
 		if (m_device)
 		{
-			LOG_TRACE_AL("Creating OpenAL context and device...");
+			LOG_TRACE_AL("Init OpenAL context and device...");
 			m_context = alcCreateContext(m_device, nullptr);
 			alcMakeContextCurrent(m_context);
 			alListener3f(AL_POSITION, m_listener_pos.x, m_listener_pos.y, m_listener_pos.z);//设置收听的位置，全局唯一
@@ -59,6 +59,9 @@ namespace OAL {
 
 			if (!alGenEffects || !alGenFilters || !alGenAuxiliaryEffectSlots)
 				LOG_ERROR_AL("This Device is not support OpenAL EFX!");
+
+			const ALCchar* al_vers = alGetString(AL_VERSION);
+			LOG_INFO_AL("OpenAL version:{0}", al_vers);
 		}
 	}
 	Device::~Device()

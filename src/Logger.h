@@ -21,10 +21,10 @@ private:
 
 /*以下是Vulkan日志报告所使用的宏*/
 
-#define LOG_ERROR_vk(...) ::Logger::GetCoreLogger()->error(__VA_ARGS__)
-#define LOG_WARN_vk(...) ::Logger::GetCoreLogger()->warn(__VA_ARGS__)
-#define LOG_TRACE_vk(...) ::Logger::GetCoreLogger()->trace(__VA_ARGS__)
-#define LOG_INFO_vk(...) ::Logger::GetCoreLogger()->info(__VA_ARGS__)
+#define LOG_ERROR_VK(...) ::Logger::GetCoreLogger()->error(__VA_ARGS__)
+#define LOG_WARN_VK(...) ::Logger::GetCoreLogger()->warn(__VA_ARGS__)
+#define LOG_TRACE_VK(...) ::Logger::GetCoreLogger()->trace(__VA_ARGS__)
+#define LOG_INFO_VK(...) ::Logger::GetCoreLogger()->info(__VA_ARGS__)
 
 /* 这是OpenAL日志报告所使用的宏 */
 
