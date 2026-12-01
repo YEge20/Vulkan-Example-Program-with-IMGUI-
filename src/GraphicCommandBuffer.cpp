@@ -1,13 +1,14 @@
 #include "GraphicCommandBuffer.h"
 #include "Logger.h"
 #include <stdexcept>
+#include <backends/imgui_impl_vulkan.h>
 
 namespace VKE {
 	void GraphicCommandFunction::recordCommandBuffer(uint32_t imageIndex, uint32_t currentIndex, GraphicCommandBuffer& recordCommandBuffer, SwapChain& swapChain, PipeLine& pipeLine, VertexBuffer& buffer)
 	{
 		beginCommandBuffer(recordCommandBuffer.GetBuffer().at(currentIndex), 0);
 
-		VkClearValue value = { {{0.1f,0.1f,0.1f,1.0f}} };
+		VkClearValue value = { {{0.05f,0.05f,0.05f,1.0f}} };
 		VkRenderPassBeginInfo passBeginInfo{};
 		VkExtent2D viewportExtent = swapChain.getExtent();
 		passBeginInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
@@ -41,6 +42,8 @@ namespace VKE {
 		vkCmdSetScissor(recordCommandBuffer.GetBuffer().at(currentIndex), 0, 1, &scissor);//调整裁剪区域大小
 
 		vkCmdDraw(recordCommandBuffer.GetBuffer().at(currentIndex), 3, 1, 0, 0);//绘制图形，目前着色器硬编码三个顶点，只画一次
+
+		ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), recordCommandBuffer.GetBuffer().at(currentIndex));//绘制ImGui窗口
 		
 		vkCmdEndRenderPass(recordCommandBuffer.GetBuffer().at(currentIndex));//结束录制命令
 

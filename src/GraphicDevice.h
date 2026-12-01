@@ -52,7 +52,9 @@ namespace VKE {
 		VkQueue GetGraphicQueue() const { return m_graphicsQueue; }
 		VkQueue GetPresentQueue() const { return m_presentQueue; }
 		VkSurfaceKHR GetSurface() const { return m_surface; }
+		VkInstance GetInstance() const { return m_instance; }
 		VkDevice GetDevice() const { return m_logicalDevice; }
+		VkPhysicalDevice GetPhyicalDevice() const { return m_device; }
 		SwapChainDetails GetSwapchainDetails() { return  findSwapChainDetailsSupport(m_device, m_surface); }
 		queueFamily GetQueueFamilyIndex() { return findQueueFamilyIndex(m_device); }
 		VkCommandPool GetCommandPool() const { return m_commandPool; }

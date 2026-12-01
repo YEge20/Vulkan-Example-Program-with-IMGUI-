@@ -24,13 +24,15 @@ public:
 	const std::string name = "VK_Program";
 private:
 	void drawFrame();
+	void ResizeSwapchain();
+
+	void CreateImguiDescriptorPool();
 private:
 	OAL::Device m_sound_device;
 	VKE::GLFW_VK_Window m_window{ width, height, name };
 	VKE::GraphicDevice m_gpu_device{ m_window };
 	VKE::SwapChain m_swapchain{ m_gpu_device };
 	VKE::GraphicCommandBuffer m_commandBuffer{ m_gpu_device, m_swapchain };
-
 	std::vector<VKE::VertexInput> m_VertexGroup = {
 		{ glm::vec3(0.0f,-0.5f,0.0f), glm::vec4(1.0f,0.0f,0.0f,1.0f)},
 		{ glm::vec3(-0.5f,0.5f,0.0f), glm::vec4(0.0f,0.0f,1.0f,1.0f)},
@@ -39,7 +41,11 @@ private:
 	VKE::VertexBuffer m_VertexBuffer{ m_gpu_device, m_VertexGroup };
 	VKE::PipeLine m_pipeline{ m_gpu_device, m_swapchain };
 
+	VkDescriptorPool m_ImguiVkDescriptorPool = VK_NULL_HANDLE;
+
 	double m_LastTime = 0.0f;
 	uint32_t m_currentIndex = 0;//交换链同步索引
 	EVE::TimeStep m_timeStep;
+
+	bool m_show_demo = true;
 };
