@@ -33,7 +33,8 @@ namespace VKE {
 		bool isCompete() { return graphicQueueFamily.has_value() && presentQueueFamily.has_value(); }
 	};
 	//½»»»Á´Ï¸½Ú
-	struct SwapChainDetails {
+	struct SwapChainDetails
+	{
 		VkSurfaceCapabilitiesKHR capabilities;
 		std::vector<VkSurfaceFormatKHR> formats;
 		std::vector<VkPresentModeKHR> presentModes;
@@ -59,6 +60,12 @@ namespace VKE {
 		queueFamily GetQueueFamilyIndex() { return findQueueFamilyIndex(m_device); }
 		VkCommandPool GetCommandPool() const { return m_commandPool; }
 
+		void CreateBuffer(
+			VkDeviceSize size, 
+			VkBufferUsageFlags usage, 
+			VkMemoryPropertyFlags properties, 
+			VkBuffer& targetBuffer, 
+			VkDeviceMemory& targetMemory);
 		VkMemoryRequirements GetBufferMemoryRequirements(VkBuffer targetBuffer);
 		uint32_t findMemoryTypesIndex(uint32_t typeFilter, VkMemoryPropertyFlags properties);
 	private:

@@ -16,7 +16,7 @@ namespace VKE {
 	SwapChain::~SwapChain()
 	{
 		LOG_TRACE_VK("Destroy synic object...");
-		for (uint32_t index = 0; index < m_ImageViews.size(); index++)
+		for (uint32_t index = 0; index < m_FrameCount; index++)
 		{
 			vkDestroySemaphore(Device->GetDevice(), m_imageAvailableSemaphore[index], nullptr);
 			vkDestroySemaphore(Device->GetDevice(), m_renderFinishedSemaphore[index], nullptr);
@@ -33,9 +33,13 @@ namespace VKE {
 		LOG_TRACE_VK("Destroy swap chain...");
 		vkDestroySwapchainKHR(Device->GetDevice(), m_SwapChain, nullptr);
 	}
+	uint32_t SwapChain::getMinImageCount()
+	{
+		SwapChainDetails details = Device->GetSwapchainDetails();
+		return details.capabilities.minImageCount;
+	}
 	void SwapChain::recreateSwapchain(uint32_t width, uint32_t height)
 	{
-
 		while (width == 0 || height == 0)
 		{
 			int width = 0, height = 0;
@@ -67,7 +71,10 @@ namespace VKE {
 		VkPresentModeKHR presentMode = choosePresnetMode(details);
 		VkExtent2D extent = chooseExtent2D(details);
 
-		uint32_t imageCount = details.capabilities.minImageCount + 1;
+		uint32_t plus = 0;
+		if (presentMode == VK_PRESENT_MODE_MAILBOX_KHR)
+			plus = 1;
+		uint32_t imageCount = details.capabilities.minImageCount + plus;
 		if (details.capabilities.maxImageCount > 0 && imageCount > details.capabilities.maxImageCount)
 			imageCount = details.capabilities.maxImageCount;
 
@@ -106,6 +113,7 @@ namespace VKE {
 		GetSwapChainImages(m_SwapChainImages);
 		m_SwapChainFormat = surfaceFormat.format;
 		m_SwapChainExtent = extent;
+		m_FrameCount = imageCount;
 	}
 	void SwapChain::GetSwapChainImages(std::vector<VkImage>& images)
 	{
@@ -120,8 +128,8 @@ namespace VKE {
 	void SwapChain::CreateImageViews()
 	{
 		LOG_TRACE_VK("Create swap chain image views...");
-		m_ImageViews.resize(m_SwapChainImages.size());
-		for (size_t i = 0; i < m_SwapChainImages.size(); i++) {
+		m_ImageViews.resize(m_FrameCount);
+		for (size_t i = 0; i < m_FrameCount; i++) {
 			VkImageViewCreateInfo viewInfo{};
 			viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
 			viewInfo.image = m_SwapChainImages[i];
@@ -202,8 +210,8 @@ namespace VKE {
 	void SwapChain::createFrameBuffers()
 	{
 		LOG_TRACE_VK("Create frame buffers...");
-		m_swapChainFramebuffers.resize(m_ImageViews.size());
-		for (int index = 0; index < m_ImageViews.size(); index++)
+		m_swapChainFramebuffers.resize(m_FrameCount);
+		for (int index = 0; index < m_FrameCount; index++)
 		{
 			std::array<VkImageView, 1> attachments = { m_ImageViews[index] };
 
@@ -223,20 +231,20 @@ namespace VKE {
 	void SwapChain::createSynicObject()
 	{
 		LOG_TRACE_VK("Create synic object...");
-		m_imageAvailableSemaphore.resize(m_ImageViews.size());
-		m_renderFinishedSemaphore.resize(m_ImageViews.size());
-		m_inFlightFence.resize(m_ImageViews.size());
+		m_imageAvailableSemaphore.resize(m_FrameCount);
+		m_renderFinishedSemaphore.resize(m_FrameCount);
+		m_inFlightFence.resize(m_FrameCount);
 		VkSemaphoreCreateInfo semaphorInfo{};
 		semaphorInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
 		
 		VkFenceCreateInfo fenceInfo{};
 		fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
 		fenceInfo.flags = VK_FENCE_CREATE_SIGNALED_BIT;
-		for(uint32_t index = 0; index < m_ImageViews.size(); index++)
+		for(uint32_t index = 0; index < m_FrameCount; index++)
 			if (vkCreateSemaphore(Device->GetDevice(), &semaphorInfo, nullptr, &m_imageAvailableSemaphore[index]) != VK_SUCCESS ||
 				vkCreateSemaphore(Device->GetDevice(), &semaphorInfo, nullptr, &m_renderFinishedSemaphore[index]) != VK_SUCCESS )
 				throw std::runtime_error("Failed to create synic semaphor objects!");
-		for (uint32_t index = 0; index < m_ImageViews.size(); index++)
+		for (uint32_t index = 0; index < m_FrameCount; index++)
 			if (vkCreateFence(Device->GetDevice(), &fenceInfo, nullptr, &m_inFlightFence[index]) != VK_SUCCESS)
 				throw std::runtime_error("Failed to create synic fence objects!");
 	}
@@ -248,7 +256,7 @@ namespace VKE {
 			if (item.format == VK_FORMAT_B8G8R8A8_SRGB && item.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR)
 				return item;
 		}
-		LOG_WARN_VK("Surface do not suppoet Fomat=VK_FORMAT_R8G8B8A8_SRGB; Color_space=VK_COLOR_SPACE_SRGB_NONLINEAR_KHR ! Choose SurfaceFormat[0]");
+		LOG_WARN_VK("Surface do not support Fomat=VK_FORMAT_R8G8B8A8_SRGB; Color_space=VK_COLOR_SPACE_SRGB_NONLINEAR_KHR ! Choose SurfaceFormat[0]");
 		return availableFormats[0];
 	}
 	VkPresentModeKHR SwapChain::choosePresnetMode(const SwapChainDetails& details)
@@ -256,7 +264,7 @@ namespace VKE {
 		const std::vector<VkPresentModeKHR>& availablePresentMode = details.presentModes;
 		for (const auto& item : availablePresentMode)
 		{
-			if (item == VK_PRESENT_MODE_MAILBOX_KHR)
+			if (item == g_SwapChainPresentMode)
 				return item;
 		}
 		LOG_WARN_VK("Surface do not support Present_modes = VK_PRESENT_MODE_MAILBOX_KHR ! Choose PresentMode=VK_PRESENT_MODE_FIFO_KHR");

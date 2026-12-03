@@ -3,6 +3,7 @@
 #include "Window.h"
 
 namespace VKE {
+	const VkPresentModeKHR g_SwapChainPresentMode = VK_PRESENT_MODE_MAILBOX_KHR;
 	//交换链
 	class SwapChain
 	{
@@ -17,7 +18,8 @@ namespace VKE {
 		VkExtent2D getExtent() const { return m_SwapChainExtent; }
 		VkRenderPass getRenderPass() const { return m_renderPass; }
 		std::vector<VkFramebuffer> getFrameBuffers() const { return m_swapChainFramebuffers; }
-		uint32_t getFrameBufferCount() { return m_swapChainFramebuffers.size(); }
+		uint32_t getFrameBufferCount() { return m_FrameCount; }
+		uint32_t getMinImageCount();
 		VkSemaphore getImageAvailableSemaphore(uint32_t currentIndex) { return m_imageAvailableSemaphore.at(currentIndex); }
 		VkSemaphore getRenderFinishedSemaphore(uint32_t currentIndex) { return m_renderFinishedSemaphore.at(currentIndex); }
 		VkFence getFlightFence(uint32_t currentIndex) { return m_inFlightFence.at(currentIndex); }
@@ -45,6 +47,7 @@ namespace VKE {
 		VkRenderPass m_renderPass = VK_NULL_HANDLE;//渲染通道句柄，描述渲染附件的布局以及使用方式
 		std::vector<VkFramebuffer> m_swapChainFramebuffers;//交换链的帧缓冲句柄容器
 
+		uint32_t m_FrameCount = 0;
 		std::vector<VkSemaphore> m_imageAvailableSemaphore;//可用图像信号量句柄
 		std::vector<VkSemaphore> m_renderFinishedSemaphore;//渲染完成信号量句柄
 		std::vector<VkFence> m_inFlightFence;//栅栏句柄

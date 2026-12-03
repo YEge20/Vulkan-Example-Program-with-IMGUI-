@@ -8,7 +8,7 @@ namespace VKE {
 	//图形管线缓存路径
 	const std::string pipeLineCacheDirectory = "./cache/pipeLineConfig.bin";
 	
-	//顶点数据输入定义
+	//顶点数据输入
 	struct VertexInput
 	{
 		glm::vec3 Position;
@@ -41,16 +41,15 @@ namespace VKE {
 		}
 	};
 
+	//顶点缓冲
 	class VertexBuffer
 	{
 	public:
 		VertexBuffer(GraphicDevice& device, const std::vector<VertexInput>& data);
 		~VertexBuffer();
 		VkBuffer GetBuffer() const { return m_vertexBuffer; }
-		std::vector<VertexInput>& GetData() { return m_Data; }
 	private:
 		GraphicDevice* Device = nullptr;
-		std::vector<VertexInput> m_Data;
 		VkBuffer m_vertexBuffer = VK_NULL_HANDLE;//用于定义如何描述缓冲区
 		VkDeviceMemory m_vertexMemory = VK_NULL_HANDLE;//用于存储数据
 	};

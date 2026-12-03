@@ -269,34 +269,18 @@ namespace VKE {
 	}
 
 	VertexBuffer::VertexBuffer(GraphicDevice& device, const std::vector<VertexInput>& data)
-		:Device(&device),m_Data(data)
+		:Device(&device)
 	{
 		LOG_TRACE_VK("Create vertex buffer...");
-		VkBufferCreateInfo bufferInfo{};
-		bufferInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-		bufferInfo.size = sizeof(VertexInput) * data.size();
-		bufferInfo.usage = VK_BUFFER_USAGE_VERTEX_BUFFER_BIT;
-		bufferInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-		if (vkCreateBuffer(Device->GetDevice(), &bufferInfo, nullptr, &m_vertexBuffer) != VK_SUCCESS)
-			throw std::runtime_error("Failed to create vertex buffer!");
+		VkDeviceSize size = sizeof(VertexInput) * data.size();
+		VkBufferUsageFlags usage = VK_BUFFER_USAGE_VERTEX_BUFFER_BIT;
+		VkMemoryPropertyFlags properties = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
 
-		VkMemoryRequirements require = Device->GetBufferMemoryRequirements(m_vertexBuffer);
-		//VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT 映射到 CPU（Host）的虚拟地址，CPU 能直接读写这块内存
-		//VK_MEMORY_PROPERTY_HOST_COHERENT_BIT 开启主机（CPU）缓存一致性。有这个标记，CPU 对映射内存的修改，不需要手动 `vkFlushMappedMemoryRanges`；GPU 写入的数据
-		uint32_t mempryTypeIndex = Device->findMemoryTypesIndex(require.memoryTypeBits, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-
-		VkMemoryAllocateInfo allocateInfo{};
-		allocateInfo.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
-		allocateInfo.allocationSize = require.size;
-		allocateInfo.memoryTypeIndex = mempryTypeIndex;
-		if (vkAllocateMemory(Device->GetDevice(), &allocateInfo, nullptr, &m_vertexMemory) != VK_SUCCESS)
-			throw std::runtime_error("Failed to allocate vertex buffer memory!");
-
-		vkBindBufferMemory(Device->GetDevice(), m_vertexBuffer, m_vertexMemory, 0);
+		Device->CreateBuffer(size, usage, properties, m_vertexBuffer, m_vertexMemory);
 
 		void* addressData;
-		vkMapMemory(Device->GetDevice(), m_vertexMemory, 0, bufferInfo.size, 0, &addressData);//缓冲区数据访问映射，获取映射地址
-		memcpy(addressData, data.data(), (size_t)bufferInfo.size);
+		vkMapMemory(Device->GetDevice(), m_vertexMemory, 0, size, 0, &addressData);//缓冲区数据访问映射，获取映射地址
+		memcpy(addressData, data.data(), (size_t)size);
 		vkUnmapMemory(Device->GetDevice(), m_vertexMemory);//关闭映射入口
 	}
 

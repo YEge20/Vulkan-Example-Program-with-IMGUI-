@@ -12,13 +12,12 @@ namespace VKE {
 		VkRenderPassBeginInfo passBeginInfo{};
 		VkExtent2D viewportExtent = swapChain.getExtent();
 		passBeginInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-		passBeginInfo.framebuffer = swapChain.getFrameBuffers()[imageIndex];
+		passBeginInfo.framebuffer = swapChain.getFrameBuffers().at(imageIndex);
 		passBeginInfo.clearValueCount = 1;
 		passBeginInfo.pClearValues = &value;
 		passBeginInfo.renderPass = swapChain.getRenderPass();
 		passBeginInfo.renderArea.offset = { 0,0 };
 		passBeginInfo.renderArea.extent = swapChain.getExtent();
-
 		vkCmdBeginRenderPass(recordCommandBuffer.GetBuffer().at(currentIndex), &passBeginInfo, VK_SUBPASS_CONTENTS_INLINE);//正式开始记录渲染通道命令
 		
 		vkCmdBindPipeline(recordCommandBuffer.GetBuffer().at(currentIndex), VK_PIPELINE_BIND_POINT_GRAPHICS, pipeLine.GetPipeLine());//绑定对应的管线
@@ -52,6 +51,7 @@ namespace VKE {
 	void GraphicCommandFunction::submitCommandToQueue(uint32_t currentIndex, GraphicCommandBuffer& recordCommandBuffer, SwapChain& swapChain, GraphicDevice& device)
 	{
 		VkCommandBuffer commandBuffer = recordCommandBuffer.GetBuffer().at(currentIndex);
+		VkFence flightFence = swapChain.getFlightFence(currentIndex);
 		VkSemaphore waitSemaphore[] = { swapChain.getImageAvailableSemaphore(currentIndex)};
 		VkSemaphore signalSemaphore[] = { swapChain.getRenderFinishedSemaphore(currentIndex)};
 		VkPipelineStageFlags waitPipelineStages[] = { VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT };
@@ -65,7 +65,7 @@ namespace VKE {
 		submitInfo.signalSemaphoreCount = 1;
 		submitInfo.pSignalSemaphores = signalSemaphore;
 
-		if (vkQueueSubmit(device.GetGraphicQueue(), 1, &submitInfo, swapChain.getFlightFence(currentIndex)) != VK_SUCCESS)//提交命令缓冲立即执行命令
+		if (vkQueueSubmit(device.GetGraphicQueue(), 1, &submitInfo, flightFence) != VK_SUCCESS)//提交命令缓冲立即执行命令
 			throw std::runtime_error("Failed to submit queue!");
 	}
 	void GraphicCommandFunction::beginCommandBuffer(VkCommandBuffer& readyCommandBuffer, VkCommandBufferUsageFlags flags)

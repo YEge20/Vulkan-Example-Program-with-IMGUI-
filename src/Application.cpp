@@ -10,7 +10,7 @@ static void check_vk_result(VkResult err)
 {
 	if (err == 0)
 		return;
-	LOG_INFO("** imgui_vk_error_code:{0} **",err);
+	LOG_INFO_VK("** IMGUI_error_code:{0} **",err);
 }
 
 Application::Application()
@@ -39,11 +39,11 @@ Application::Application()
 	init_info.DescriptorPool = m_ImguiVkDescriptorPool;
 	init_info.RenderPass = m_swapchain.getRenderPass();
 	init_info.Subpass = 0;
-	init_info.MinImageCount = m_swapchain.getFrameBufferCount() - 1;
+	init_info.MinImageCount = m_swapchain.getMinImageCount();
 	init_info.ImageCount = m_swapchain.getFrameBufferCount();
 	init_info.MSAASamples = VK_SAMPLE_COUNT_1_BIT;
 	init_info.Allocator = nullptr;
-	init_info.CheckVkResultFn = check_vk_result;
+	init_info.CheckVkResultFn = nullptr;
 	ImGui_ImplVulkan_Init(&init_info);
 }
 Application::~Application(){}
@@ -55,6 +55,10 @@ void Application::run()
 		double time = EVE::TimeStep::GetTime();
 		m_timeStep = (float)(time - m_LastTime);
 		m_LastTime = time;
+
+		if (!m_show_demo && (glfwGetKey(m_window.getGLFWWindow(), GLFW_KEY_F1) == GLFW_PRESS))
+			m_show_demo = true;
+
 		m_window.pollEvent();
 		ResizeSwapchain();
 
@@ -82,31 +86,28 @@ void Application::run()
 void Application::drawFrame()
 {
 	VkFence flight_fence = m_swapchain.getFlightFence(m_currentIndex);
-	VkSemaphore available_semaphore = m_swapchain.getImageAvailableSemaphore(m_currentIndex);
 	vkWaitForFences(m_gpu_device.GetDevice(), 1, &flight_fence, VK_TRUE, UINT64_MAX);//等待当前的飞行帧，直到当前的飞行帧渲染完成
 	vkResetFences(m_gpu_device.GetDevice(), 1, &flight_fence);
-	uint32_t imageIndex;
-	VkResult result_next = vkAcquireNextImageKHR(m_gpu_device.GetDevice(), m_swapchain.getSwapChain(), UINT64_MAX, available_semaphore, VK_NULL_HANDLE, &imageIndex);
+
+	VkSemaphore available_semaphore = m_swapchain.getImageAvailableSemaphore(m_currentIndex);
+	VkResult result_next = vkAcquireNextImageKHR(m_gpu_device.GetDevice(), m_swapchain.getSwapChain(), UINT64_MAX, available_semaphore, VK_NULL_HANDLE, &m_imageIndex);
 	if (result_next == VK_ERROR_OUT_OF_DATE_KHR || result_next == VK_SUBOPTIMAL_KHR)
 		return;
 	else if (result_next != VK_SUCCESS)
 		throw std::runtime_error("Failed to acquire next swap chain image!");
 
-	vkResetCommandBuffer(m_commandBuffer.GetBuffer().at(m_currentIndex), 0);
-	VKE::GraphicCommandFunction::recordCommandBuffer(imageIndex, m_currentIndex, m_commandBuffer, m_swapchain, m_pipeline, m_VertexBuffer);
+	VKE::GraphicCommandFunction::recordCommandBuffer(m_imageIndex, m_currentIndex, m_commandBuffer, m_swapchain, m_pipeline, m_VertexBuffer);
 	VKE::GraphicCommandFunction::submitCommandToQueue(m_currentIndex, m_commandBuffer, m_swapchain, m_gpu_device);
 
-	VkSemaphore renderFinish_semaphore = m_swapchain.getRenderFinishedSemaphore(m_currentIndex);
-
-	VkSemaphore signalSemaphore[] = { renderFinish_semaphore };
+	VkSemaphore waitSemaphore[] = { m_swapchain.getRenderFinishedSemaphore(m_currentIndex) };
 	VkSwapchainKHR swapchain[] = { m_swapchain.getSwapChain() };
 	VkPresentInfoKHR presentinfo{};
 	presentinfo.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
 	presentinfo.waitSemaphoreCount = 1;
-	presentinfo.pWaitSemaphores = signalSemaphore;
+	presentinfo.pWaitSemaphores = waitSemaphore;
 	presentinfo.swapchainCount = 1;
 	presentinfo.pSwapchains = swapchain;
-	presentinfo.pImageIndices = &imageIndex;
+	presentinfo.pImageIndices = &m_imageIndex;
 	presentinfo.pResults = nullptr;
 	VkResult result_present = vkQueuePresentKHR(m_gpu_device.GetPresentQueue(), &presentinfo);
 	if (result_present == VK_ERROR_OUT_OF_DATE_KHR || result_present == VK_SUBOPTIMAL_KHR || m_window.m_data.is_changedWindowSize)
@@ -132,7 +133,7 @@ void Application::CreateImguiDescriptorPool()
 	LOG_TRACE("Create imgui vulkan discriptor pool...");
 	VkDescriptorPoolSize pool_sizes[] =
 	{
-		{ VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1 },
+		{ VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1000 },
 	};
 	VkDescriptorPoolCreateInfo pool_info = {};
 	pool_info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;

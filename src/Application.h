@@ -19,8 +19,8 @@ public:
 
 	void run();
 public:
-	const uint32_t width = 800;
-	const uint32_t height = 600;
+	const uint32_t width = 1000;
+	const uint32_t height = 800;
 	const std::string name = "VK_Program";
 private:
 	void drawFrame();
@@ -42,10 +42,9 @@ private:
 	VKE::PipeLine m_pipeline{ m_gpu_device, m_swapchain };
 
 	VkDescriptorPool m_ImguiVkDescriptorPool = VK_NULL_HANDLE;
-
-	double m_LastTime = 0.0f;
 	uint32_t m_currentIndex = 0;//交换链同步索引
+	uint32_t m_imageIndex = 0;//交换链图片同步索引
+	double m_LastTime = 0.0f;
 	EVE::TimeStep m_timeStep;
-
 	bool m_show_demo = true;
 };

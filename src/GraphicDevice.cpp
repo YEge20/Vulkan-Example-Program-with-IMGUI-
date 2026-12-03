@@ -55,7 +55,7 @@ namespace VKE {
 	}
 	GraphicDevice::~GraphicDevice()
 	{
-		LOG_TRACE_AL("Destroy command pool...");
+		LOG_TRACE_VK("Destroy command pool...");
 		vkDestroyCommandPool(m_logicalDevice, m_commandPool, nullptr);
 		LOG_TRACE_VK("Destroy logical device...");
 		vkDestroyDevice(m_logicalDevice, nullptr);
@@ -68,6 +68,28 @@ namespace VKE {
 		}
 		LOG_TRACE_VK("Destroy instance...");
 		vkDestroyInstance(m_instance, nullptr);
+	}
+	void GraphicDevice::CreateBuffer(VkDeviceSize size, VkBufferUsageFlags usage, VkMemoryPropertyFlags properties, VkBuffer& targetBuffer, VkDeviceMemory& targetMemory)
+	{
+		VkBufferCreateInfo bufferInfo{};
+		bufferInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
+		bufferInfo.size = size;
+		bufferInfo.usage = usage;
+		bufferInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+		if (vkCreateBuffer(m_logicalDevice, &bufferInfo, nullptr, &targetBuffer) != VK_SUCCESS)
+			throw std::runtime_error("Failed to create vertex buffer!");
+
+		VkMemoryRequirements requirements = GetBufferMemoryRequirements(targetBuffer);
+		uint32_t mempryTypeIndex = findMemoryTypesIndex(requirements.memoryTypeBits, properties);
+
+		VkMemoryAllocateInfo allocateInfo{};
+		allocateInfo.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
+		allocateInfo.allocationSize = requirements.size;
+		allocateInfo.memoryTypeIndex = mempryTypeIndex;
+		if (vkAllocateMemory(m_logicalDevice, &allocateInfo, nullptr, &targetMemory) != VK_SUCCESS)
+			throw std::runtime_error("Failed to allocate vertex buffer memory!");
+
+		vkBindBufferMemory(m_logicalDevice, targetBuffer, targetMemory, 0);
 	}
 	VkMemoryRequirements GraphicDevice::GetBufferMemoryRequirements(VkBuffer targetBuffer)
 	{
