@@ -1,10 +1,10 @@
 #include "Application.h"
+#include "Logger.h"
 #include <stdexcept>
 #include <array>
 #include <imgui.h>
 #include <backends/imgui_impl_glfw.h>
 #include <backends/imgui_impl_vulkan.h>
-#include "Logger.h"
 
 static void check_vk_result(VkResult err)
 {
@@ -25,7 +25,7 @@ Application::Application()
 	io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;      // Enable Gamepad Controls
 
 	// Setup Dear ImGui style
-	ImGui::StyleColorsDark();
+	ImGui::StyleColorsClassic();
 
 	// Setup Platform/Renderer backends
 	ImGui_ImplGlfw_InitForVulkan(m_window.getGLFWWindow(), true);
@@ -55,10 +55,8 @@ void Application::run()
 		double time = EVE::TimeStep::GetTime();
 		m_timeStep = (float)(time - m_LastTime);
 		m_LastTime = time;
-
 		if (!m_show_demo && (glfwGetKey(m_window.getGLFWWindow(), GLFW_KEY_F1) == GLFW_PRESS))
 			m_show_demo = true;
-
 		m_window.pollEvent();
 		ResizeSwapchain();
 
@@ -133,7 +131,7 @@ void Application::CreateImguiDescriptorPool()
 	LOG_TRACE("Create imgui vulkan discriptor pool...");
 	VkDescriptorPoolSize pool_sizes[] =
 	{
-		{ VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1000 },
+		{ VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1 },
 	};
 	VkDescriptorPoolCreateInfo pool_info = {};
 	pool_info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
