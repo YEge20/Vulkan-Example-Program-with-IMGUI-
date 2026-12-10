@@ -16,12 +16,10 @@ namespace VKE {
 	SwapChain::~SwapChain()
 	{
 		LOG_TRACE_VK("Destroy synic object...");
-		for (uint32_t index = 0; index < m_FrameCount; index++)
-		{
-			vkDestroySemaphore(Device->GetDevice(), m_imageAvailableSemaphore[index], nullptr);
+		for (uint32_t index = 0; index < m_MaxFrameInFlight; index++)
 			vkDestroySemaphore(Device->GetDevice(), m_renderFinishedSemaphore[index], nullptr);
-			vkDestroyFence(Device->GetDevice(), m_inFlightFence[index], nullptr);
-		}
+		vkDestroySemaphore(Device->GetDevice(), m_imageAvailableSemaphore, nullptr);
+		vkDestroyFence(Device->GetDevice(), m_inFlightFence, nullptr);
 		LOG_TRACE_VK("Destroy frame buffers...");
 		for (auto& item : m_swapChainFramebuffers)
 			vkDestroyFramebuffer(Device->GetDevice(), item, nullptr);
@@ -114,6 +112,7 @@ namespace VKE {
 		m_SwapChainFormat = surfaceFormat.format;
 		m_SwapChainExtent = extent;
 		m_FrameCount = imageCount;
+		m_MaxFrameInFlight = m_FrameCount;
 	}
 	void SwapChain::GetSwapChainImages(std::vector<VkImage>& images)
 	{
@@ -231,22 +230,20 @@ namespace VKE {
 	void SwapChain::createSynicObject()
 	{
 		LOG_TRACE_VK("Create synic object...");
-		m_imageAvailableSemaphore.resize(m_FrameCount);
-		m_renderFinishedSemaphore.resize(m_FrameCount);
-		m_inFlightFence.resize(m_FrameCount);
+		m_renderFinishedSemaphore.resize(m_MaxFrameInFlight);
 		VkSemaphoreCreateInfo semaphorInfo{};
 		semaphorInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
 		
 		VkFenceCreateInfo fenceInfo{};
 		fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
 		fenceInfo.flags = VK_FENCE_CREATE_SIGNALED_BIT;
-		for(uint32_t index = 0; index < m_FrameCount; index++)
-			if (vkCreateSemaphore(Device->GetDevice(), &semaphorInfo, nullptr, &m_imageAvailableSemaphore[index]) != VK_SUCCESS ||
-				vkCreateSemaphore(Device->GetDevice(), &semaphorInfo, nullptr, &m_renderFinishedSemaphore[index]) != VK_SUCCESS )
-				throw std::runtime_error("Failed to create synic semaphor objects!");
-		for (uint32_t index = 0; index < m_FrameCount; index++)
-			if (vkCreateFence(Device->GetDevice(), &fenceInfo, nullptr, &m_inFlightFence[index]) != VK_SUCCESS)
-				throw std::runtime_error("Failed to create synic fence objects!");
+		if (vkCreateSemaphore(Device->GetDevice(), &semaphorInfo, nullptr, &m_imageAvailableSemaphore) != VK_SUCCESS)
+			throw std::runtime_error("Failed to create available semaphore object!");
+		for(uint32_t index = 0; index < m_MaxFrameInFlight; index++)
+			if (vkCreateSemaphore(Device->GetDevice(), &semaphorInfo, nullptr, &m_renderFinishedSemaphore[index]) != VK_SUCCESS )
+				throw std::runtime_error("Failed to create finish semaphore objects!");
+		if (vkCreateFence(Device->GetDevice(), &fenceInfo, nullptr, &m_inFlightFence) != VK_SUCCESS)
+			throw std::runtime_error("Failed to create synic fence objects!");
 	}
 	VkSurfaceFormatKHR SwapChain::chooseSurfaceFormat(const SwapChainDetails& details)
 	{

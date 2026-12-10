@@ -97,6 +97,35 @@ namespace VKE {
 		vkGetBufferMemoryRequirements(m_logicalDevice, targetBuffer, &require);
 		return require;
 	}
+	void GraphicDevice::CopyBuffer(VkBuffer srcBuffer, VkBuffer dstBuffer, VkDeviceSize size)
+	{
+		VkCommandBufferAllocateInfo allocateInfo{};
+		allocateInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
+		allocateInfo.commandBufferCount = 1;
+		allocateInfo.commandPool = m_commandPool;
+		allocateInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
+
+		VkCommandBuffer commandBuffer_temproray = VK_NULL_HANDLE;//¡Ÿ ±ª∫≥Â«¯
+		if (vkAllocateCommandBuffers(m_logicalDevice, &allocateInfo, &commandBuffer_temproray) != VK_SUCCESS)
+			throw std::runtime_error("Failed to allocate transfer command buffer!");
+		
+		GraphicCommandFunction::beginCommandBuffer(commandBuffer_temproray, VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT);
+		VkBufferCopy copyRegion{};
+		copyRegion.size = size;
+		copyRegion.srcOffset = 0;
+		copyRegion.dstOffset = 0;
+		vkCmdCopyBuffer(commandBuffer_temproray, srcBuffer, dstBuffer, 1, &copyRegion);
+		GraphicCommandFunction::endCommandBuffer(commandBuffer_temproray);
+
+		VkSubmitInfo submitInfo{};
+		submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+		submitInfo.commandBufferCount = 1;
+		submitInfo.pCommandBuffers = &commandBuffer_temproray;
+
+		vkQueueSubmit(m_transferQueue, 1, &submitInfo, VK_NULL_HANDLE);
+		vkQueueWaitIdle(m_transferQueue);
+		vkFreeCommandBuffers(m_logicalDevice, m_commandPool, 1, &commandBuffer_temproray);
+	}
 	uint32_t GraphicDevice::findMemoryTypesIndex(uint32_t typeFilter, VkMemoryPropertyFlags properties)
 	{
 		VkPhysicalDeviceMemoryProperties memProperties;
@@ -211,6 +240,7 @@ namespace VKE {
 
 		vkGetDeviceQueue(m_logicalDevice, queue.graphicQueueFamily.value(), 0, &m_graphicsQueue);
 		vkGetDeviceQueue(m_logicalDevice, queue.presentQueueFamily.value(), 0, &m_presentQueue);
+		vkGetDeviceQueue(m_logicalDevice, queue.transferQueueFamily.value(), 0, &m_transferQueue);
 	}
 	void GraphicDevice::CreateCommandPool()
 	{
@@ -366,6 +396,9 @@ namespace VKE {
 		queueFamily foundQueueFamily{};
 		for (const auto& item : queueFamilies)
 		{
+			if (item.queueFlags & VK_QUEUE_TRANSFER_BIT)
+				foundQueueFamily.transferQueueFamily = index;
+
 			if (item.queueFlags & VK_QUEUE_GRAPHICS_BIT)
 				foundQueueFamily.graphicQueueFamily = index;
 			VkBool32 presentSupport = false;

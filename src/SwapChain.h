@@ -17,12 +17,12 @@ namespace VKE {
 		VkSwapchainKHR getSwapChain()const { return m_SwapChain; }
 		VkExtent2D getExtent() const { return m_SwapChainExtent; }
 		VkRenderPass getRenderPass() const { return m_renderPass; }
-		std::vector<VkFramebuffer> getFrameBuffers() const { return m_swapChainFramebuffers; }
-		uint32_t getFrameBufferCount() { return m_FrameCount; }
+		std::vector<VkFramebuffer> getFrameBuffers() { return m_swapChainFramebuffers; }
+		uint32_t getMaxFlightFrameCount() { return m_MaxFrameInFlight; }
 		uint32_t getMinImageCount();
-		VkSemaphore getImageAvailableSemaphore(uint32_t currentIndex) { return m_imageAvailableSemaphore.at(currentIndex); }
+		VkSemaphore getImageAvailableSemaphore() { return m_imageAvailableSemaphore; }
 		VkSemaphore getRenderFinishedSemaphore(uint32_t currentIndex) { return m_renderFinishedSemaphore.at(currentIndex); }
-		VkFence getFlightFence(uint32_t currentIndex) { return m_inFlightFence.at(currentIndex); }
+		VkFence getFlightFence() { return m_inFlightFence; }
 
 		void recreateSwapchain(uint32_t width, uint32_t height);
 	private:
@@ -48,8 +48,9 @@ namespace VKE {
 		std::vector<VkFramebuffer> m_swapChainFramebuffers;//½»»»Á´µÄÖ¡»º³å¾ä±úÈÝÆ÷
 
 		uint32_t m_FrameCount = 0;
-		std::vector<VkSemaphore> m_imageAvailableSemaphore;//¿ÉÓÃÍ¼ÏñÐÅºÅÁ¿¾ä±ú
+		uint32_t m_MaxFrameInFlight = 0;
+		VkSemaphore m_imageAvailableSemaphore;//¿ÉÓÃÍ¼ÏñÐÅºÅÁ¿¾ä±ú
 		std::vector<VkSemaphore> m_renderFinishedSemaphore;//äÖÈ¾Íê³ÉÐÅºÅÁ¿¾ä±ú
-		std::vector<VkFence> m_inFlightFence;//Õ¤À¸¾ä±ú
+		VkFence m_inFlightFence;//Õ¤À¸¾ä±ú
 	};
 }

@@ -41,7 +41,7 @@ namespace VKE {
 		}
 	};
 
-	//顶点缓冲
+	//顶点缓冲,用于上传顶点数据
 	class VertexBuffer
 	{
 	public:
@@ -50,8 +50,23 @@ namespace VKE {
 		VkBuffer GetBuffer() const { return m_vertexBuffer; }
 	private:
 		GraphicDevice* Device = nullptr;
-		VkBuffer m_vertexBuffer = VK_NULL_HANDLE;//用于定义如何描述缓冲区
-		VkDeviceMemory m_vertexMemory = VK_NULL_HANDLE;//用于存储数据
+		VkBuffer m_vertexBuffer = VK_NULL_HANDLE;//顶点缓冲区
+		VkDeviceMemory m_vertexMemory = VK_NULL_HANDLE;//存储顶点数据
+	};
+
+	//索引缓冲区，用于控制顶点缓冲区中的顶点绘制顺序
+	class IndexBuffer
+	{
+	public:
+		IndexBuffer(GraphicDevice& device, const std::vector<uint32_t>& data);
+		~IndexBuffer();
+		VkBuffer GetBuffer() const { return m_indexBuffer; }
+		uint32_t GetCount() const { return m_IndexCount; }
+	private:
+		GraphicDevice* Device = nullptr;
+		VkBuffer m_indexBuffer = VK_NULL_HANDLE;//顶点缓冲区
+		VkDeviceMemory m_indexMemory = VK_NULL_HANDLE;//存储顶点数据
+		uint32_t m_IndexCount = 0;
 	};
 
 	//图形管线

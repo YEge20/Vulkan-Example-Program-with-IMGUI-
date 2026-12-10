@@ -30,7 +30,8 @@ namespace VKE {
 	{
 		std::optional<uint32_t> graphicQueueFamily;//图形队列族索引
 		std::optional<uint32_t> presentQueueFamily;//呈现队列族索引
-		bool isCompete() { return graphicQueueFamily.has_value() && presentQueueFamily.has_value(); }
+		std::optional<uint32_t> transferQueueFamily;//传输队列族索引
+		bool isCompete() { return graphicQueueFamily.has_value() && presentQueueFamily.has_value() && transferQueueFamily.has_value(); }
 	};
 	//交换链细节
 	struct SwapChainDetails
@@ -60,14 +61,17 @@ namespace VKE {
 		queueFamily GetQueueFamilyIndex() { return findQueueFamilyIndex(m_device); }
 		VkCommandPool GetCommandPool() const { return m_commandPool; }
 
+		//创建缓冲区，适用于各种用途的缓冲
 		void CreateBuffer(
 			VkDeviceSize size, 
 			VkBufferUsageFlags usage, 
 			VkMemoryPropertyFlags properties, 
 			VkBuffer& targetBuffer, 
 			VkDeviceMemory& targetMemory);
+		//获取对应的缓冲区的内存分配需求，适用于为缓冲区分配显存
 		VkMemoryRequirements GetBufferMemoryRequirements(VkBuffer targetBuffer);
-		uint32_t findMemoryTypesIndex(uint32_t typeFilter, VkMemoryPropertyFlags properties);
+		//复制缓冲区
+		void CopyBuffer(VkBuffer srcBuffer, VkBuffer dstBuffer, VkDeviceSize size);
 	private:
 		void createInstance();
 		void setupMessenger();
@@ -84,6 +88,7 @@ namespace VKE {
 		bool isDeviceSuitable(VkPhysicalDevice device, GPUType gpu_type);
 		queueFamily findQueueFamilyIndex(VkPhysicalDevice device);
 		SwapChainDetails findSwapChainDetailsSupport(VkPhysicalDevice device, VkSurfaceKHR surface);
+		uint32_t findMemoryTypesIndex(uint32_t typeFilter, VkMemoryPropertyFlags properties);
 	private:
 		GLFW_VK_Window* Window;
 		VkInstance m_instance = VK_NULL_HANDLE;//Vulkan实例句柄
@@ -91,6 +96,7 @@ namespace VKE {
 		VkPhysicalDevice m_device = VK_NULL_HANDLE;//物理设备句柄
 		VkQueue m_graphicsQueue = VK_NULL_HANDLE;//图形队列句柄
 		VkQueue m_presentQueue = VK_NULL_HANDLE;//呈现队列族句柄
+		VkQueue m_transferQueue = VK_NULL_HANDLE;//传输队列族句柄
 		VkSurfaceKHR m_surface = VK_NULL_HANDLE;//窗口表面句柄
 		VkDevice m_logicalDevice = VK_NULL_HANDLE;//逻辑设备句柄
 		VkCommandPool m_commandPool = VK_NULL_HANDLE;//命令池句柄

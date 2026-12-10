@@ -10,7 +10,7 @@ namespace OAL
 	// 当前OpenAL设置分配性能
 	// 音频循环缓冲参数：period = 4, period_size = 512
 	// 计算音频通道数：2(立体声模式)
-	// 播放资源参数极限：source = 256, effect_slot = 64, send = 4
+	// 播放资源参数极限：source = 256, effect_slot = 64, send = 2
 
 	//音频设备
 	class Device
@@ -51,8 +51,8 @@ namespace OAL
 	{
 		FilterType type = FilterType::LOW_PASS;
 		float gain = 1.0f;
-		float low_freq_gain = 1.0f;
-		float high_freq_gain = 1.0f;
+		float low_freq_gain = 1.0f;//类型设置为高通时需要设置低通增益
+		float high_freq_gain = 1.0f;//类型设置为低通时需要设置高通增益
 	};
 	//滤波器,用于预处理输入进效果器的音频样本信息
 	class Filter

@@ -2,39 +2,47 @@
 #include "SwapChain.h"
 #include "PipeLine.h"
 namespace VKE {
-	//GPU命令操作记录缓冲，将命令预先记录制好然后一次性上传到GPU队列执行
-	class GraphicCommandBuffer
+	//交换链帧缓冲的绘制命令缓冲，用于将绘制所需的命令预先记录制好然后一次性上传到GPU队列执行
+	class GraphicDrawCommandBuffer
 	{
 	public:
-		GraphicCommandBuffer(GraphicDevice& device, SwapChain& swapchain);
-		~GraphicCommandBuffer();
+		GraphicDrawCommandBuffer(GraphicDevice& device, SwapChain& swapchain);
+		~GraphicDrawCommandBuffer();
 
-		std::vector<VkCommandBuffer>& GetBuffer() { return m_commandBuffer; }
+		VkCommandBuffer& GetBuffer(size_t index) { return m_commandBuffer.at(index); }
 	private:
 		GraphicDevice* Device = nullptr;
 		SwapChain* swapChain = nullptr;
 		std::vector<VkCommandBuffer> m_commandBuffer;
 	};
-
+	//管线组件，用于管线的动态阶段的部署
+	struct PipeLineComponents
+	{
+		PipeLine* pipeLine = nullptr;
+		VertexBuffer* vertexBuffer = nullptr;
+		IndexBuffer* indexBuffer = nullptr;
+	};
+	//GPU命令执行函数静态方法类
 	class GraphicCommandFunction
 	{
 	public:
-		//记录命令
-		static void recordCommandBuffer(
+		//记录绘制命令
+		static void recordDrawCommandBuffer(
 			uint32_t imageIndex,
 			uint32_t currentIndex,
-			GraphicCommandBuffer& recordCommandBuffer,
+			GraphicDrawCommandBuffer& recordCommandBuffer,
 			SwapChain& swapChain,
-			PipeLine& pipeLine, 
-			VertexBuffer& buffer);
-		//提交命令到队列
-		static void submitCommandToQueue(
+			PipeLineComponents& component);
+		//提交绘制命令到队列
+		static void submitDrawCommandToQueue(
+			uint32_t inageIndex,
 			uint32_t currentIndex,
-			GraphicCommandBuffer& recordCommandBuffer, 
+			GraphicDrawCommandBuffer& recordCommandBuffer,
 			SwapChain& swapChain, 
 			GraphicDevice& device);
-	private:
-		static void beginCommandBuffer(VkCommandBuffer& readyCommandBuffer, VkCommandBufferUsageFlags flags);//开始命令记录
-		static void endCommandBuffer(VkCommandBuffer& readyCommandBuffer);//结束命令记录
+		//开始命令记录
+		static void beginCommandBuffer(VkCommandBuffer& readyCommandBuffer, VkCommandBufferUsageFlags flags);
+		//结束命令记录
+		static void endCommandBuffer(VkCommandBuffer& readyCommandBuffer);
 	};
 }

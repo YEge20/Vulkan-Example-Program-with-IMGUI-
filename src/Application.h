@@ -32,13 +32,18 @@ private:
 	VKE::GLFW_VK_Window m_window{ width, height, name };
 	VKE::GraphicDevice m_gpu_device{ m_window };
 	VKE::SwapChain m_swapchain{ m_gpu_device };
-	VKE::GraphicCommandBuffer m_commandBuffer{ m_gpu_device, m_swapchain };
-	std::vector<VKE::VertexInput> m_VertexGroup = {
-		{ glm::vec3(0.0f,-0.5f,0.0f), glm::vec4(1.0f,0.0f,0.0f,1.0f)},
-		{ glm::vec3(-0.5f,0.5f,0.0f), glm::vec4(0.0f,0.0f,1.0f,1.0f)},
-		{ glm::vec3(0.5f, 0.5f,0.0f), glm::vec4(0.0f,1.0f,0.0f,1.0f)}
+	VKE::GraphicDrawCommandBuffer m_commandBuffer{ m_gpu_device, m_swapchain };
+	const std::vector<VKE::VertexInput> m_VerteciesData = {
+		{ glm::vec3(-0.5f,-0.5f,0.0f), glm::vec4(1.0f,0.0f,0.0f,1.0f)},
+		{ glm::vec3( 0.5f,-0.5f,0.0f), glm::vec4(0.0f,1.0f,0.0f,1.0f)},
+		{ glm::vec3( 0.5f, 0.5f,0.0f), glm::vec4(1.0f,1.0f,0.0f,1.0f)},
+		{ glm::vec3(-0.5f, 0.5f,0.0f), glm::vec4(0.0f,0.0f,1.0f,1.0f)}
 	};
-	VKE::VertexBuffer m_VertexBuffer{ m_gpu_device, m_VertexGroup };
+	VKE::VertexBuffer m_VertexBuffer{ m_gpu_device, m_VerteciesData };
+	const std::vector<uint32_t> m_IndeciesData = {
+		0,1,2,   2,3,0
+	};
+	VKE::IndexBuffer m_IndexBuffer{ m_gpu_device, m_IndeciesData };
 	VKE::PipeLine m_pipeline{ m_gpu_device, m_swapchain };
 
 	VkDescriptorPool m_ImguiVkDescriptorPool = VK_NULL_HANDLE;

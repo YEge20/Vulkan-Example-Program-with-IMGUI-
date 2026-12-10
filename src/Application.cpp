@@ -25,7 +25,7 @@ Application::Application()
 	io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;      // Enable Gamepad Controls
 
 	// Setup Dear ImGui style
-	ImGui::StyleColorsClassic();
+	ImGui::StyleColorsDark();
 
 	// Setup Platform/Renderer backends
 	ImGui_ImplGlfw_InitForVulkan(m_window.getGLFWWindow(), true);
@@ -40,7 +40,7 @@ Application::Application()
 	init_info.RenderPass = m_swapchain.getRenderPass();
 	init_info.Subpass = 0;
 	init_info.MinImageCount = m_swapchain.getMinImageCount();
-	init_info.ImageCount = m_swapchain.getFrameBufferCount();
+	init_info.ImageCount = m_swapchain.getFrameBuffers().size();
 	init_info.MSAASamples = VK_SAMPLE_COUNT_1_BIT;
 	init_info.Allocator = nullptr;
 	init_info.CheckVkResultFn = nullptr;
@@ -55,8 +55,6 @@ void Application::run()
 		double time = EVE::TimeStep::GetTime();
 		m_timeStep = (float)(time - m_LastTime);
 		m_LastTime = time;
-		if (!m_show_demo && (glfwGetKey(m_window.getGLFWWindow(), GLFW_KEY_F1) == GLFW_PRESS))
-			m_show_demo = true;
 		m_window.pollEvent();
 		ResizeSwapchain();
 
@@ -64,6 +62,8 @@ void Application::run()
 		ImGui_ImplVulkan_NewFrame();
 		ImGui::NewFrame();
 
+		if (!m_show_demo && (glfwGetKey(m_window.getGLFWWindow(), GLFW_KEY_F1) == GLFW_PRESS))
+			m_show_demo = true;
 		// Show the big demo window (Most of the sample code is in ImGui::ShowDemoWindow()! You can browse its code to learn more about Dear ImGui!).
 		if (m_show_demo)
 			ImGui::ShowDemoWindow(&m_show_demo);
@@ -83,21 +83,28 @@ void Application::run()
 
 void Application::drawFrame()
 {
-	VkFence flight_fence = m_swapchain.getFlightFence(m_currentIndex);
+	VkFence flight_fence = m_swapchain.getFlightFence();
 	vkWaitForFences(m_gpu_device.GetDevice(), 1, &flight_fence, VK_TRUE, UINT64_MAX);//等待当前的飞行帧，直到当前的飞行帧渲染完成
 	vkResetFences(m_gpu_device.GetDevice(), 1, &flight_fence);
 
-	VkSemaphore available_semaphore = m_swapchain.getImageAvailableSemaphore(m_currentIndex);
+	VkSemaphore available_semaphore = m_swapchain.getImageAvailableSemaphore();
 	VkResult result_next = vkAcquireNextImageKHR(m_gpu_device.GetDevice(), m_swapchain.getSwapChain(), UINT64_MAX, available_semaphore, VK_NULL_HANDLE, &m_imageIndex);
 	if (result_next == VK_ERROR_OUT_OF_DATE_KHR || result_next == VK_SUBOPTIMAL_KHR)
 		return;
 	else if (result_next != VK_SUCCESS)
 		throw std::runtime_error("Failed to acquire next swap chain image!");
 
-	VKE::GraphicCommandFunction::recordCommandBuffer(m_imageIndex, m_currentIndex, m_commandBuffer, m_swapchain, m_pipeline, m_VertexBuffer);
-	VKE::GraphicCommandFunction::submitCommandToQueue(m_currentIndex, m_commandBuffer, m_swapchain, m_gpu_device);
+	VKE::PipeLineComponents pipeLineInfo{};
+	pipeLineInfo.pipeLine = &m_pipeline;
+	pipeLineInfo.vertexBuffer = &m_VertexBuffer;
+	pipeLineInfo.indexBuffer = &m_IndexBuffer;
+	vkResetCommandBuffer(m_commandBuffer.GetBuffer(m_currentIndex), 0);
+	VKE::GraphicCommandFunction::beginCommandBuffer(m_commandBuffer.GetBuffer(m_currentIndex), 0);
+	VKE::GraphicCommandFunction::recordDrawCommandBuffer(m_imageIndex, m_currentIndex, m_commandBuffer, m_swapchain, pipeLineInfo);
+	VKE::GraphicCommandFunction::endCommandBuffer(m_commandBuffer.GetBuffer(m_currentIndex));
+	VKE::GraphicCommandFunction::submitDrawCommandToQueue(m_imageIndex,m_currentIndex, m_commandBuffer, m_swapchain, m_gpu_device);
 
-	VkSemaphore waitSemaphore[] = { m_swapchain.getRenderFinishedSemaphore(m_currentIndex) };
+	VkSemaphore waitSemaphore[] = { m_swapchain.getRenderFinishedSemaphore(m_imageIndex) };
 	VkSwapchainKHR swapchain[] = { m_swapchain.getSwapChain() };
 	VkPresentInfoKHR presentinfo{};
 	presentinfo.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
@@ -113,7 +120,7 @@ void Application::drawFrame()
 	else if (result_present != VK_SUCCESS)
 		throw std::runtime_error("Failed to present next swap chain image!");
 
-	m_currentIndex = (m_currentIndex + 1) % m_swapchain.getFrameBufferCount();
+	m_currentIndex = (m_currentIndex + 1) % m_swapchain.getMaxFlightFrameCount();
 }
 
 void Application::ResizeSwapchain()

@@ -49,7 +49,7 @@ namespace VKE
 		glfwSetWindowUserPointer(m_window, &m_data);
 		glfwSetWindowSizeCallback(m_window, [](GLFWwindow* window, int width, int height)
 			{
-				LOG_INFO("Resize Window! size: ({0} x {1})", width, height);
+				//LOG_INFO("Resize Window! size: ({0} x {1})", width, height);
 				WindowData& data = *(WindowData*)glfwGetWindowUserPointer(window);
 				int fb_width_, fb_height_, width_, height_;
 				glfwGetFramebufferSize(window, &fb_width_, &fb_height_);
@@ -57,7 +57,6 @@ namespace VKE
 				data.width = width_, data.height = height_;
 				data.fb_width = width_, data.fb_height = height_;
 				data.is_changedWindowSize = true;
-				glfwWaitEvents();
 			});
 	}
 }

@@ -273,22 +273,64 @@ namespace VKE {
 	{
 		LOG_TRACE_VK("Create vertex buffer...");
 		VkDeviceSize size = sizeof(VertexInput) * data.size();
-		VkBufferUsageFlags usage = VK_BUFFER_USAGE_VERTEX_BUFFER_BIT;
-		VkMemoryPropertyFlags properties = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+		VkBufferUsageFlags temproray_usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
+		VkMemoryPropertyFlags temprorary_properties = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+		VkBuffer temproray = VK_NULL_HANDLE;//暂存缓冲区
+		VkDeviceMemory temprorayMemory = VK_NULL_HANDLE;//用于存储临时数据
 
-		Device->CreateBuffer(size, usage, properties, m_vertexBuffer, m_vertexMemory);
+		Device->CreateBuffer(size, temproray_usage, temprorary_properties, temproray, temprorayMemory);
 
 		void* addressData;
-		vkMapMemory(Device->GetDevice(), m_vertexMemory, 0, size, 0, &addressData);//缓冲区数据访问映射，获取映射地址
+		vkMapMemory(Device->GetDevice(), temprorayMemory, 0, size, 0, &addressData);//缓冲区数据访问映射，获取映射地址
 		memcpy(addressData, data.data(), (size_t)size);
-		vkUnmapMemory(Device->GetDevice(), m_vertexMemory);//关闭映射入口
+		vkUnmapMemory(Device->GetDevice(), temprorayMemory);//关闭映射入口
+
+		VkMemoryPropertyFlags vertex_property = VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT;
+		Device->CreateBuffer(size, vertex_property, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, m_vertexBuffer, m_vertexMemory);
+		Device->CopyBuffer(temproray, m_vertexBuffer, size);
+
+		vkDestroyBuffer(Device->GetDevice(), temproray, nullptr);
+		vkFreeMemory(Device->GetDevice(), temprorayMemory, nullptr);
 	}
 
 	VertexBuffer::~VertexBuffer()
 	{
 		LOG_TRACE_VK("Destroy vertex buffer...");
-		vkDestroyBuffer(Device->GetDevice(), m_vertexBuffer, nullptr);
 		vkFreeMemory(Device->GetDevice(), m_vertexMemory, nullptr);
+		vkDestroyBuffer(Device->GetDevice(), m_vertexBuffer, nullptr);
+	}
+
+	IndexBuffer::IndexBuffer(GraphicDevice& device, const std::vector<uint32_t>& data)
+		:Device(&device)
+	{
+		LOG_TRACE_VK("Create indecies buffer...");
+		m_IndexCount = data.size();
+		VkDeviceSize size = sizeof(VertexInput) * m_IndexCount;
+		VkBufferUsageFlags temproray_usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
+		VkMemoryPropertyFlags temprorary_properties = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+		VkBuffer temproray = VK_NULL_HANDLE;//暂存缓冲区
+		VkDeviceMemory temprorayMemory = VK_NULL_HANDLE;//用于存储临时数据
+
+		Device->CreateBuffer(size, temproray_usage, temprorary_properties, temproray, temprorayMemory);
+
+		void* addressData;
+		vkMapMemory(Device->GetDevice(), temprorayMemory, 0, size, 0, &addressData);//缓冲区数据访问映射，获取映射地址
+		memcpy(addressData, data.data(), (size_t)size);
+		vkUnmapMemory(Device->GetDevice(), temprorayMemory);//关闭映射入口
+
+		VkMemoryPropertyFlags index_property = VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT;
+		Device->CreateBuffer(size, index_property, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, m_indexBuffer, m_indexMemory);
+		Device->CopyBuffer(temproray, m_indexBuffer, size);
+
+		vkDestroyBuffer(Device->GetDevice(), temproray, nullptr);
+		vkFreeMemory(Device->GetDevice(), temprorayMemory, nullptr);
+	}
+
+	IndexBuffer::~IndexBuffer()
+	{
+		LOG_TRACE_VK("Destroy indecies buffer...");
+		vkFreeMemory(Device->GetDevice(), m_indexMemory, nullptr);
+		vkDestroyBuffer(Device->GetDevice(), m_indexBuffer, nullptr);
 	}
 
 }
